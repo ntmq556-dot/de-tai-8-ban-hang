@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Màn Hình POS Thu Ngân Trung Tâm - TV5</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: #111827; }
+    .topbar {
+      background: #1e3a8a; color: #fff; padding: 12px 20px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .topbar h1 { margin: 0; font-size: 18px; }
+    .nav-tabs { display: flex; gap: 6px; }
+    .nav-tab {
+      text-decoration: none; color: #dbeafe; padding: 6px 12px; border-radius: 8px;
+      font-size: 13px; font-weight: 700; background: rgba(255,255,255,0.12);
+    }
+    .nav-tab.active { background: #fff; color: #1e3a8a; }
+    .badge-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge { background: rgba(255,255,255,0.18); padding: 5px 10px; border-radius: 999px; font-size: 12px; }
+    .badge.ok { background: #059669; }
+    .quick-strip {
+      max-width: 1280px; margin: 12px auto 0; padding: 0 16px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .quick-pill {
+      background: #fff; border-radius: 10px; padding: 8px 14px; font-size: 13px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .layout {
+      max-width: 1280px; margin: 12px auto 24px; padding: 0 16px;
+      display: grid; grid-template-columns: 1.45fr 1.05fr; gap: 16px;
+    }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+    .card {
+      background: #fff; border-radius: 12px; padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 14px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 15px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+    input, select, button {
+      padding: 8px 10px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px;
+    }
+    input, select { flex: 1; min-width: 130px; }
+    button { cursor: pointer; font-weight: 600; background: #fff; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .btn-success { background: #059669; color: #fff; border-color: #059669; width: 100%; padding: 11px; font-size: 15px; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; border-color: #fecaca; padding: 4px 8px; font-size: 12px; }
+    .prod-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 10px;
+    }
+    .prod-item {
+      border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+    }
+    .prod-name { font-weight: 700; font-size: 14px; }
+    .prod-meta { font-size: 12px; color: #6b7280; }
+    .prod-price { font-weight: 700; color: #2563eb; font-size: 14px; }
+    .low-stock { color: #dc2626; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px 6px; text-align: left; }
+    .qty-btn { padding: 2px 7px; font-size: 12px; }
+    .summary-line { display: flex; justify-content: space-between; margin: 6px 0; font-size: 14px; }
+    .total-line { font-size: 17px; font-weight: 700; border-top: 1px solid #e5e7eb; padding-top: 8px; color: #111827; }
+    .ok-box { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 8px 10px; border-radius: 8px; font-size: 12px; }
+    .receipt-box { background: #f9fafb; border: 1px dashed #6b7280; border-radius: 10px; padding: 12px; font-size: 13px; display: none; }
+    @media print {
+      .topbar, .quick-strip, .no-print { display: none !important; }
+      .layout { display: block; }
+      .receipt-box { display: block !important; border: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1>Hệ Thống Bán Hàng POS (TV5)</h1>
+      <div class="nav-tabs">
+        <a class="nav-tab active" href="http://127.0.0.1:5051/pos">Màn hình POS Thu Ngân</a>
+        <a class="nav-tab" href="{{ dashboard_url or 'http://127.0.0.1:5052/dashboard' }}">Dashboard Doanh Thu</a>
+      </div>
+    </div>
+    <div class="badge-group">
+      <span class="badge {{ 'ok' if tv1_ready else '' }}">TV1: Khách hàng</span>
+      <span class="badge {{ 'ok' if tv2_ready else '' }}">TV2: Sản phẩm</span>
+      <span class="badge {{ 'ok' if tv3_ready else '' }}">TV3: Kho & Barcode</span>
+      <span class="badge {{ 'ok' if tv4_ready else '' }}">TV4: Thanh toán & Hóa đơn</span>
+    </div>
+  </div>
+
+  <div class="quick-strip no-print">
+    <div class="quick-pill">
+      Ca bán hôm nay: <strong id="quickTodayOrders">0</strong> đơn • Doanh thu: <strong id="quickTodayRev" style="color:#059669;">0 đ</strong>
+    </div>
+    <a href="{{ dashboard_url or 'http://127.0.0.1:5052/dashboard' }}" style="font-size: 13px; font-weight: 700; color: #1d4ed8; text-decoration: none;">
+      Xem báo cáo & biểu đồ doanh thu chi tiết →
+    </a>
+  </div>
+
+  <div class="layout">
+    <div class="no-print">
+      <div class="card">
+        <h2>1. Quét / Nhập Barcode (TV3) & Tìm Sản Phẩm (TV2)</h2>
+        <div class="row">
+          <input id="barcodeInput" type="text" placeholder="Nhập/quét mã SKU/Barcode/QR (VD: MON001, 8934588012228, QR_DRK001) + Enter..." />
+          <button class="btn-primary" onclick="scanBarcode()">Nạp mã</button>
+        </div>
+        <div class="row">
+          <input id="searchInput" type="text" placeholder="Tìm theo tên hoặc mã sản phẩm..." oninput="loadData()" />
+          <select id="categorySelect" onchange="loadData()">
+            <option value="">Tất cả danh mục</option>
+            {% for cat in categories %}
+              <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="ok-box">
+          Tích hợp đồng bộ: TV1 (Khách hàng & điểm) • TV2 (Danh mục & sản phẩm) • TV3 (Barcode/QR & tồn kho) • TV4 (Thanh toán & xuất hóa đơn).
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Danh Sách Sản Phẩm</h2>
+        <div id="productGrid" class="prod-grid"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card no-print">
+        <h2>2. Khách Hàng Thành Viên & Tích/Đổi Điểm (TV1)</h2>
+        <div class="row">
+          <input id="custSearch" type="text" placeholder="Tìm tên / SĐT / Mã KH..." oninput="loadData()" />
+          <select id="customerSelect" onchange="selectCustomer()">
+            <option value="">-- Khách vãng lai --</option>
+          </select>
+        </div>
+        <div id="customerInfo" class="prod-meta" style="margin-bottom: 8px;">Đang chọn: Khách vãng lai</div>
+        <div class="row" style="margin-bottom: 0;">
+          <label for="pointsUsed" style="font-size: 13px; color: #374151;">Dùng điểm giảm giá (1 điểm = 1.000đ):</label>
+          <input id="pointsUsed" type="number" min="0" value="0" disabled oninput="updateSummary()" style="max-width: 130px;" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="no-print">
+          <h2>3. Giỏ Hàng & Thanh Toán Hóa Đơn (TV4)</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Sản phẩm</th>
+                <th>SL</th>
+                <th>Thành tiền</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="cartBody"></tbody>
+          </table>
+
+          <div class="summary-line" style="margin-top: 10px;">
+            <span>Tạm tính:</span>
+            <span id="subtotalAmount">0 đ</span>
+          </div>
+          <div class="summary-line">
+            <span>Giảm giá từ điểm:</span>
+            <span id="discountAmount" style="color: #059669;">- 0 đ</span>
+          </div>
+          <div class="summary-line total-line">
+            <span>Khách cần thanh toán:</span>
+            <span id="totalAmount">0 đ</span>
+          </div>
+
+          <div class="row" style="margin-top: 10px;">
+            <select id="payMethod" onchange="toggleCashInput()">
+              <option value="CASH">Tiền mặt</option>
+              <option value="TRANSFER">Chuyển khoản</option>
+              <option value="CARD">Thẻ</option>
+            </select>
+            <input id="cashGiven" type="number" min="0" placeholder="Khách đưa (đ)" oninput="updateChange()" />
+          </div>
+          <div class="summary-line">
+            <span>Tiền thừa trả khách:</span>
+            <span id="changeAmount">0 đ</span>
+          </div>
+
+          <button id="checkoutBtn" class="btn-success" onclick="checkoutReal()">Thanh Toán & Xuất Hóa Đơn</button>
+        </div>
+
+        <div id="receiptBox" class="receipt-box" style="margin-top: 12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allProducts = [];
+    let allCustomers = [];
+    let selectedCustomer = null;
+    let cart = [];
+
+    const fmtVND = (n) => Number(n || 0).toLocaleString("vi-VN") + " đ";
+    const fmtMethod = (m) => ({ CASH: "Tiền mặt", TRANSFER: "Chuyển khoản", CARD: "Thẻ" }[(m || "").toUpperCase()] || m || "CASH");
+
+    async function loadData(barcode = "") {
+      const q = document.getElementById("searchInput").value;
+      const categoryId = document.getElementById("categorySelect").value;
+      const custQ = document.getElementById("custSearch").value;
+
+      const params = new URLSearchParams({ q, category_id: categoryId, cust_q: custQ });
+      const res = await fetch(`/api/pos/data?${params.toString()}`);
+      const data = await res.json();
+
+      allProducts = data.products || [];
+      allCustomers = data.customers || [];
+
+      if (data.summary) {
+        document.getElementById("quickTodayOrders").textContent = data.summary.today_orders || 0;
+        document.getElementById("quickTodayRev").textContent = fmtVND(data.summary.today_revenue || 0);
+      }
+
+      if (selectedCustomer) {
+        selectedCustomer = allCustomers.find((c) => c.id === selectedCustomer.id) || selectedCustomer;
+      }
+
+      renderProducts();
+      renderCustomers();
+      updateCustomerInfoUI();
+
+      if (barcode) {
+        const bRes = await fetch(`/api/pos/barcode-lookup?code=${encodeURIComponent(barcode)}`);
+        const bData = await bRes.json();
+        if (!bData.ok) {
+          alert(bData.message || "Không tìm thấy mã barcode");
+        } else if (bData.product) {
+          addToCart(bData.product.id);
+          document.getElementById("barcodeInput").value = "";
+        }
+      }
+    }
+
+    function scanBarcode() {
+      const code = document.getElementById("barcodeInput").value.trim();
+      if (!code) return;
+      loadData(code);
+    }
+
+    document.getElementById("barcodeInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") scanBarcode();
+    });
+
+    function renderProducts() {
+      const grid = document.getElementById("productGrid");
+      if (!allProducts.length) {
+        grid.innerHTML = "<div class='prod-meta'>Không tìm thấy sản phẩm phù hợp.</div>";
+        return;
+      }
+      grid.innerHTML = allProducts.map((p) => {
+        const stockNum = Number(p.stock);
+        const minStock = Number(p.min_stock_level ?? 10);
+        const isLow = stockNum > 0 && stockNum <= minStock;
+        const unitText = p.unit ? ` ${p.unit}` : "";
+        return `
+          <div class="prod-item">
+            <div>
+              <div class="prod-name">${p.name}</div>
+              <div class="prod-meta">${p.category_name} • Mã: ${p.barcode || p.sku || p.id}</div>
+              <div class="prod-meta ${isLow || stockNum <= 0 ? "low-stock" : ""}">
+                Tồn kho: ${stockNum}${unitText}${stockNum <= 0 ? " (Hết hàng)" : isLow ? " (Sắp hết)" : ""}
+              </div>
+            </div>
+            <div>
+              <div class="prod-price">${fmtVND(p.price)}</div>
+              <button
+                class="btn-primary"
+                style="width:100%; margin-top:6px;"
+                onclick="addToCart(${p.id})"
+                ${stockNum <= 0 ? "disabled" : ""}
+              >
+                ${stockNum <= 0 ? "Hết hàng" : "+ Thêm vào giỏ"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderCustomers() {
+      const sel = document.getElementById("customerSelect");
+      const currentId = selectedCustomer ? selectedCustomer.id : "";
+      sel.innerHTML = `<option value="">-- Khách vãng lai --</option>` + allCustomers.map((c) => `
+        <option value="${c.id}" ${c.id === currentId ? "selected" : ""}>
+          ${c.name} (${c.phone}) - ${c.member_level} (${c.points} điểm)
+        </option>
+      `).join("");
+    }
+
+    function updateCustomerInfoUI() {
+      const info = document.getElementById("customerInfo");
+      const ptsInp = document.getElementById("pointsUsed");
+      if (!selectedCustomer) {
+        info.textContent = "Đang chọn: Khách vãng lai";
+        ptsInp.value = 0;
+        ptsInp.disabled = true;
+        ptsInp.max = 0;
+      } else {
+        info.textContent = `Khách: ${selectedCustomer.name} | Mã: ${selectedCustomer.id} | Hạng: ${selectedCustomer.member_level} | Điểm hiện có: ${selectedCustomer.points}`;
+        ptsInp.disabled = Number(selectedCustomer.points || 0) <= 0;
+        ptsInp.max = Number(selectedCustomer.points || 0);
+        if (Number(ptsInp.value) > Number(selectedCustomer.points || 0)) {
+          ptsInp.value = Number(selectedCustomer.points || 0);
+        }
+      }
+      updateSummary();
+    }
+
+    function selectCustomer() {
+      const id = document.getElementById("customerSelect").value;
+      selectedCustomer = allCustomers.find((c) => c.id === id) || null;
+      document.getElementById("pointsUsed").value = 0;
+      updateCustomerInfoUI();
+    }
+
+    function addToCart(productId) {
+      const prod = allProducts.find((p) => p.id === productId);
+      if (!prod) return;
+      const maxStock = Number(prod.stock ?? 999999);
+      const found = cart.find((i) => i.id === prod.id);
+      const nextQty = found ? found.qty + 1 : 1;
+
+      if (nextQty > maxStock) {
+        alert(`Sản phẩm "${prod.name}" chỉ còn ${maxStock} trong kho!`);
+        return;
+      }
+
+      if (found) {
+        found.qty = nextQty;
+      } else {
+        cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1 });
+      }
+      renderCart();
+    }
+
+    function changeQty(productId, delta) {
+      const item = cart.find((i) => i.id === productId);
+      if (!item) return;
+      const prod = allProducts.find((p) => p.id === productId);
+      const maxStock = prod ? Number(prod.stock ?? 999999) : 999999;
+      const nextQty = item.qty + delta;
+
+      if (delta > 0 && nextQty > maxStock) {
+        alert(`Sản phẩm "${item.name}" chỉ còn ${maxStock} trong kho!`);
+        return;
+      }
+
+      item.qty = nextQty;
+      if (item.qty <= 0) {
+        cart = cart.filter((i) => i.id !== productId);
+      }
+      renderCart();
+    }
+
+    function removeItem(productId) {
+      cart = cart.filter((i) => i.id !== productId);
+      renderCart();
+    }
+
+    function getSubtotal() {
+      return cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+    }
+
+    function getDiscount() {
+      if (!selectedCustomer) return 0;
+      const maxPts = Number(selectedCustomer.points || 0);
+      let pts = Math.max(0, Math.floor(Number(document.getElementById("pointsUsed").value || 0)));
+      if (pts > maxPts) {
+        pts = maxPts;
+        document.getElementById("pointsUsed").value = pts;
+      }
+      return Math.min(getSubtotal(), pts * 1000);
+    }
+
+    function getTotal() {
+      return Math.max(0, getSubtotal() - getDiscount());
+    }
+
+    function toggleCashInput() {
+      const method = document.getElementById("payMethod").value;
+      const cashInp = document.getElementById("cashGiven");
+      cashInp.disabled = method !== "CASH";
+      if (method !== "CASH") cashInp.value = "";
+      updateChange();
+    }
+
+    function updateChange() {
+      const method = document.getElementById("payMethod").value;
+      const total = getTotal();
+      const given = Number(document.getElementById("cashGiven").value || 0);
+      const change = method === "CASH" ? Math.max(0, given - total) : 0;
+      document.getElementById("changeAmount").textContent = fmtVND(change);
+    }
+
+    function updateSummary() {
+      document.getElementById("subtotalAmount").textContent = fmtVND(getSubtotal());
+      document.getElementById("discountAmount").textContent = "- " + fmtVND(getDiscount());
+      document.getElementById("totalAmount").textContent = fmtVND(getTotal());
+      updateChange();
+    }
+
+    function renderCart() {
+      const body = document.getElementById("cartBody");
+      if (!cart.length) {
+        body.innerHTML = `<tr><td colspan="4" class="prod-meta">Chưa có sản phẩm trong giỏ.</td></tr>`;
+      } else {
+        body.innerHTML = cart.map((i) => `
+          <tr>
+            <td>${i.name}<br><span class="prod-meta">${fmtVND(i.price)}</span></td>
+            <td>
+              <button class="qty-btn" onclick="changeQty(${i.id}, -1)">-</button>
+              <span style="margin: 0 4px;">${i.qty}</span>
+              <button class="qty-btn" onclick="changeQty(${i.id}, 1)">+</button>
+            </td>
+            <td>${fmtVND(i.price * i.qty)}</td>
+            <td><button class="btn-danger" onclick="removeItem(${i.id})">Xóa</button></td>
+          </tr>
+        `).join("");
+      }
+      updateSummary();
+    }
+
+    async function checkoutReal() {
+      if (!cart.length) {
+        alert("Giỏ hàng đang trống!");
+        return;
+      }
+      const method = document.getElementById("payMethod").value;
+      const total = getTotal();
+      const cashGiven = Number(document.getElementById("cashGiven").value || 0);
+      const pointsUsed = selectedCustomer ? Math.max(0, Math.floor(Number(document.getElementById("pointsUsed").value || 0))) : 0;
+
+      if (method === "CASH" && cashGiven < total) {
+        alert("Số tiền khách đưa chưa đủ để thanh toán!");
+        return;
+      }
+
+      const btn = document.getElementById("checkoutBtn");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/pos/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            customer_id: selectedCustomer ? selectedCustomer.id : null,
+            payment_method: method,
+            points_used: pointsUsed,
+            amount_paid: method === "CASH" ? cashGiven : total,
+            items: cart.map((i) => ({ product_id: i.id, quantity: i.qty })),
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          alert(data.message || "Lỗi thanh toán");
+          return;
+        }
+
+        const r = data.receipt;
+        const custName = r.customer ? `${r.customer.name} (${r.customer.id} - ${r.customer.member_level})` : "Khách vãng lai";
+        const invHtml = (r.items && r.items.length)
+          ? `<div style="margin-top:6px;"><strong>Tồn kho còn lại:</strong> ${r.items.map((x) => `${x.product_name} (còn ${x.new_stock})`).join(", ")}</div>`
+          : "";
+        const pointHtml = r.customer
+          ? `<div>Điểm đã dùng: ${r.points_used} • Điểm cộng thêm: +${r.points_earned} • Điểm hiện tại: <strong>${r.customer.points}</strong></div>`
+          : "";
+
+        const box = document.getElementById("receiptBox");
+        box.style.display = "block";
+        box.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>HÓA ĐƠN BÁN HÀNG #${r.order_id}</strong>
+            <button class="no-print" onclick="window.print()" style="padding:4px 8px; font-size:12px;">In hóa đơn</button>
+          </div>
+          <div>Thời gian: ${r.created_at}</div>
+          <div>Khách hàng: ${custName}</div>
+          <div>Phương thức: ${fmtMethod(r.payment_method)}</div>
+          <ul style="margin: 6px 0; padding-left: 18px;">
+            ${r.items.map((l) => `<li>${l.product_name} x${l.quantity} = ${fmtVND(l.subtotal)}</li>`).join("")}
+          </ul>
+          <div>Tạm tính: ${fmtVND(r.subtotal)} • Giảm giá: -${fmtVND(r.discount_amount)}</div>
+          <div>Tổng thanh toán: <strong>${fmtVND(r.total_amount)}</strong></div>
+          ${r.payment_method === "CASH" ? `<div>Khách đưa: ${fmtVND(r.amount_paid)} • Tiền thừa: <strong>${fmtVND(r.change_amount)}</strong></div>` : ""}
+          ${pointHtml}
+          ${invHtml}
+        `;
+
+        cart = [];
+        document.getElementById("cashGiven").value = "";
+        document.getElementById("pointsUsed").value = 0;
+        renderCart();
+        await loadData();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    loadData();
+    renderCart();
+  </script>
+</body>
+</html>

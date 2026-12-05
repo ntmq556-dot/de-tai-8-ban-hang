@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Báo Cáo Doanh Thu - TV5</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: #111827; }
+    .topbar {
+      background: #1e3a8a; color: #fff; padding: 12px 20px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .topbar h1 { margin: 0; font-size: 18px; }
+    .nav-tabs { display: flex; gap: 6px; }
+    .nav-tab {
+      text-decoration: none; color: #dbeafe; padding: 6px 12px; border-radius: 8px;
+      font-size: 13px; font-weight: 700; background: rgba(255,255,255,0.12);
+    }
+    .nav-tab.active { background: #fff; color: #1e3a8a; }
+    .badge-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge { background: rgba(255,255,255,0.18); padding: 5px 10px; border-radius: 999px; font-size: 12px; }
+    .badge.ok { background: #059669; }
+    .wrap { max-width: 1280px; margin: 16px auto 28px; padding: 0 16px; }
+    .card {
+      background: #fff; border-radius: 12px; padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 14px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 15px; }
+    .filter-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .period-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .period-btn {
+      padding: 7px 14px; border-radius: 8px; border: 1px solid #d1d5db;
+      background: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .period-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    select, button { padding: 7px 11px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 13px; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px;
+    }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: #fff; border-radius: 12px; padding: 14px 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .kpi-label { font-size: 12px; color: #6b7280; }
+    .kpi-val { font-size: 20px; font-weight: 700; color: #1e3a8a; margin: 5px 0 3px; }
+    .kpi-sub { font-size: 12px; color: #4b5563; }
+    .charts-grid {
+      display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; margin-bottom: 14px;
+    }
+    @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+    .chart-box { position: relative; height: 280px; width: 100%; }
+    .bottom-grid {
+      display: grid; grid-template-columns: 1fr 1.4fr; gap: 14px;
+    }
+    @media (max-width: 900px) { .bottom-grid { grid-template-columns: 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px 6px; text-align: left; }
+    .prod-meta { font-size: 12px; color: #6b7280; }
+    .btn-mini { padding: 3px 8px; font-size: 12px; cursor: pointer; background: #fff; }
+    .detail-box {
+      margin-top: 10px; background: #f9fafb; border: 1px dashed #6b7280;
+      border-radius: 10px; padding: 12px; font-size: 13px; display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1>Dashboard Báo Cáo Doanh Thu (TV5)</h1>
+      <div class="nav-tabs">
+        <a class="nav-tab" href="http://127.0.0.1:5051/pos">Màn hình POS Thu Ngân</a>
+        <a class="nav-tab active" href="http://127.0.0.1:5052/dashboard">Dashboard Doanh Thu</a>
+      </div>
+    </div>
+    <div class="badge-group">
+      <span class="badge {{ 'ok' if tv1_ready else '' }}">TV1: Khách hàng</span>
+      <span class="badge {{ 'ok' if tv2_ready else '' }}">TV2: Sản phẩm</span>
+      <span class="badge {{ 'ok' if tv3_ready else '' }}">TV3: Kho & Barcode</span>
+      <span class="badge {{ 'ok' if tv4_ready else '' }}">TV4: Thanh toán & Hóa đơn</span>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="filter-bar">
+        <div class="period-btns">
+          <button class="period-btn" data-period="day" onclick="setPeriod('day')">Theo Ngày (Hôm nay)</button>
+          <button class="period-btn" data-period="week" onclick="setPeriod('week')">Theo Tuần</button>
+          <button class="period-btn active" data-period="month" onclick="setPeriod('month')">Theo Tháng</button>
+          <button class="period-btn" data-period="all" onclick="setPeriod('all')">Toàn bộ</button>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <select id="pmFilter" onchange="loadDashboard()">
+            <option value="ALL">Tất cả phương thức thanh toán</option>
+            <option value="CASH">Tiền mặt (CASH)</option>
+            <option value="TRANSFER">Chuyển khoản (TRANSFER)</option>
+            <option value="CARD">Thẻ (CARD)</option>
+          </select>
+          <button onclick="loadDashboard()" style="font-weight:700; cursor:pointer;">Làm mới số liệu</button>
+        </div>
+      </div>
+      <div id="periodSubtitle" class="prod-meta" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Doanh thu hôm nay</div>
+        <div id="kpiTodayRev" class="kpi-val">0 đ</div>
+        <div class="kpi-sub">Số đơn: <strong id="kpiTodayOrders">0</strong></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Doanh thu tuần này</div>
+        <div id="kpiWeekRev" class="kpi-val">0 đ</div>
+        <div class="kpi-sub">Số đơn: <strong id="kpiWeekOrders">0</strong></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Doanh thu tháng này</div>
+        <div id="kpiMonthRev" class="kpi-val">0 đ</div>
+        <div class="kpi-sub">Số đơn: <strong id="kpiMonthOrders">0</strong></div>
+      </div>
+      <div class="kpi-card">
+        <div id="kpiSelectedLabel" class="kpi-label">Doanh thu kỳ đang chọn</div>
+        <div id="kpiPeriodRev" class="kpi-val" style="color:#059669;">0 đ</div>
+        <div class="kpi-sub"><strong id="kpiPeriodOrders">0</strong> đơn • TB: <strong id="kpiAvgOrder">0 đ</strong>/đơn</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card" style="margin-bottom:0;">
+        <h2 id="revenueChartTitle">Biểu Đồ Doanh Thu</h2>
+        <div class="chart-box">
+          <canvas id="revenueChart"></canvas>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <h2>Tỷ Trọng Phương Thức Thanh Toán</h2>
+        <div class="chart-box">
+          <canvas id="paymentChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-grid">
+      <div class="card">
+        <h2>Top Sản Phẩm Bán Chạy</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Sản phẩm</th>
+              <th>SL bán</th>
+              <th>Doanh thu</th>
+            </tr>
+          </thead>
+          <tbody id="topProductsBody">
+            <tr><td colspan="3" class="prod-meta">Chưa có dữ liệu.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Danh Sách Hóa Đơn Trong Kỳ</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Mã HĐ</th>
+              <th>Khách hàng</th>
+              <th>PTTT</th>
+              <th>Tổng tiền</th>
+              <th>Thời gian</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody">
+            <tr><td colspan="6" class="prod-meta">Chưa có hóa đơn.</td></tr>
+          </tbody>
+        </table>
+        <div id="orderDetailBox" class="detail-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentPeriod = "month";
+    let revChartInstance = null;
+    let pmChartInstance = null;
+
+    const fmtVND = (n) => Number(n || 0).toLocaleString("vi-VN") + " đ";
+    const fmtMethod = (m) => ({ CASH: "Tiền mặt", TRANSFER: "Chuyển khoản", CARD: "Thẻ" }[(m || "").toUpperCase()] || m || "CASH");
+
+    function setPeriod(period) {
+      currentPeriod = period;
+      document.querySelectorAll(".period-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.period === period);
+      });
+      loadDashboard();
+    }
+
+    async function loadDashboard() {
+      const pm = document.getElementById("pmFilter").value || "ALL";
+      const params = new URLSearchParams({ period: currentPeriod, payment_method: pm });
+      const res = await fetch(`/api/dashboard/summary?${params.toString()}`);
+      const d = await res.json();
+
+      document.getElementById("periodSubtitle").textContent =
+        `Phạm vi thống kê: ${d.period_label} • Phương thức: ${pm === "ALL" ? "Tất cả" : fmtMethod(pm)} • Tổng tích lũy toàn hệ thống: ${fmtVND(d.total_revenue)} (${d.total_orders} hóa đơn)`;
+
+      document.getElementById("kpiTodayRev").textContent = fmtVND(d.today_revenue);
+      document.getElementById("kpiTodayOrders").textContent = d.today_orders;
+      document.getElementById("kpiWeekRev").textContent = fmtVND(d.week_revenue);
+      document.getElementById("kpiWeekOrders").textContent = d.week_orders;
+      document.getElementById("kpiMonthRev").textContent = fmtVND(d.month_revenue);
+      document.getElementById("kpiMonthOrders").textContent = d.month_orders;
+
+      document.getElementById("kpiSelectedLabel").textContent = `Doanh thu (${d.period_label})`;
+      document.getElementById("kpiPeriodRev").textContent = fmtVND(d.period_revenue);
+      document.getElementById("kpiPeriodOrders").textContent = d.period_orders;
+      document.getElementById("kpiAvgOrder").textContent = fmtVND(d.avg_order_value);
+
+      document.getElementById("revenueChartTitle").textContent = `Biểu Đồ Doanh Thu — ${d.period_label}`;
+      renderRevenueChart(d.chart_series || []);
+      renderPaymentChart(d.payment_breakdown || []);
+      renderTopProducts(d.top_products || []);
+      renderOrders(d.recent_orders || []);
+    }
+
+    function renderRevenueChart(series) {
+      const ctx = document.getElementById("revenueChart").getContext("2d");
+      if (revChartInstance) revChartInstance.destroy();
+
+      const labels = series.map((s) => s.label);
+      const revenues = series.map((s) => s.revenue);
+
+      revChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "Doanh thu (VNĐ)",
+            data: revenues,
+            backgroundColor: "rgba(37, 99, 235, 0.78)",
+            borderColor: "#1d4ed8",
+            borderWidth: 1,
+            borderRadius: 6,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (item) => "Doanh thu: " + fmtVND(item.raw),
+              },
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: (val) => Number(val).toLocaleString("vi-VN") + " đ",
+              },
+            },
+          },
+        },
+      });
+    }
+
+    function renderPaymentChart(breakdown) {
+      const ctx = document.getElementById("paymentChart").getContext("2d");
+      if (pmChartInstance) pmChartInstance.destroy();
+
+      const hasData = breakdown.length > 0;
+      const labels = hasData ? breakdown.map((b) => fmtMethod(b.method)) : ["Chưa có dữ liệu"];
+      const values = hasData ? breakdown.map((b) => b.revenue) : [1];
+      const colors = hasData ? ["#2563eb", "#059669", "#f59e0b", "#6366f1"] : ["#e5e7eb"];
+
+      pmChartInstance = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            backgroundColor: colors,
+            borderWidth: 1,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: (item) => hasData ? `${item.label}: ${fmtVND(item.raw)}` : "Chưa có hóa đơn",
+              },
+            },
+          },
+        },
+      });
+    }
+
+    function renderTopProducts(list) {
+      const body = document.getElementById("topProductsBody");
+      if (!list.length) {
+        body.innerHTML = `<tr><td colspan="3" class="prod-meta">Chưa có dữ liệu bán hàng trong kỳ.</td></tr>`;
+        return;
+      }
+      body.innerHTML = list.map((t) => `
+        <tr>
+          <td><strong>${t.product_name}</strong></td>
+          <td>${t.total_qty}</td>
+          <td><strong>${fmtVND(t.total_sales)}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderOrders(list) {
+      const body = document.getElementById("ordersBody");
+      if (!list.length) {
+        body.innerHTML = `<tr><td colspan="6" class="prod-meta">Chưa có hóa đơn nào trong kỳ.</td></tr>`;
+        return;
+      }
+      body.innerHTML = list.map((o) => `
+        <tr>
+          <td><strong>${o.order_id}</strong></td>
+          <td>${o.customer_name || "Khách vãng lai"}</td>
+          <td>${fmtMethod(o.payment_method)}</td>
+          <td><strong>${fmtVND(o.total_amount)}</strong></td>
+          <td>${o.created_at}</td>
+          <td><button class="btn-mini" onclick="viewOrderDetail('${o.order_id}')">Chi tiết</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function viewOrderDetail(orderId) {
+      const res = await fetch(`/api/pos/order/${encodeURIComponent(orderId)}`);
+      const data = await res.json();
+      if (!data.ok || !data.order) {
+        alert(data.message || "Không tải được hóa đơn");
+        return;
+      }
+      const o = data.order;
+      const items = data.items || [];
+      const box = document.getElementById("orderDetailBox");
+      box.style.display = "block";
+      box.innerHTML = `
+        <strong>Chi tiết hóa đơn #${o.order_id}</strong> • ${o.created_at}<br>
+        Khách hàng: ${o.customer_name || "Khách vãng lai"} • PTTT: ${fmtMethod(o.payment_method)}
+        <ul style="margin:6px 0; padding-left:18px;">
+          ${items.map((l) => `<li>${l.product_name} x${l.quantity} = ${fmtVND(l.subtotal)}</li>`).join("")}
+        </ul>
+        Tạm tính: ${fmtVND(o.subtotal)} • Giảm giá: -${fmtVND(o.discount_amount)} • Tổng thu: <strong>${fmtVND(o.total_amount)}</strong>
+      `;
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>
